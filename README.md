@@ -22,25 +22,45 @@ Shared files (layout, navigation, CSS, `common` package, configuration, this REA
 Java 17 · Maven · Spring Boot 2.7.18 (Spring MVC, embedded Tomcat 9) · Thymeleaf ·
 JdbcTemplate + MySQL 8 · H2 for tests · Bean Validation · BCrypt
 
-## How to run (Phase 1 — no database needed yet)
+## Set-up (once)
 
-1. Install JDK 17 and Maven 3.9+ (`java -version` and `mvn -v` must work).
-2. In the project folder run:
+1. Install JDK 17, Maven 3.9+ and MySQL 8. Check: `java -version`, `mvn -v`.
+2. Tell the app your MySQL root password (it is never committed):
+   - Windows: `setx CAMPUSBITE_DB_PASSWORD "your-password"` (then open a NEW terminal)
+   - Mac/Linux: `export CAMPUSBITE_DB_PASSWORD="your-password"`
+   - Different MySQL user? also set `CAMPUSBITE_DB_USER`.
+3. Create the database, tables and demo data. In the project folder:
+   - Git Bash / Mac / Linux: `mysql -u root -p < db/load-all.sql`
+   - Windows cmd: `"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < db\load-all.sql`
+   - MySQL Workbench: open and run `db/00_create_database.sql`, then `db/01` … `db/06`,
+     then `db/seed/01` … `db/seed/03`, in that order.
 
-   ```bash
-   mvn spring-boot:run
-   ```
+Running `db/load-all.sql` again **resets** the database to the demo data.
 
-3. Open http://localhost:8080
+## Run
 
-The app runs with the `memory` profile: all data lives in Java maps and resets on every restart.
-MySQL arrives in Week 08.
+```bash
+mvn spring-boot:run
+```
 
-## How to run the tests
+Open http://localhost:8080 — demo accounts (password `Pass123!`):
+`student@campusbite.test`, `kitchen@campusbite.test`, `admin@campusbite.test`.
+
+## Tests
 
 ```bash
 mvn test
 ```
+
+Tests use H2 (an in-memory database in MySQL mode) with the same `db/` scripts, so they don't need MySQL.
+
+## Profiles
+
+| Profile | Used for | Data |
+|---------|----------|------|
+| `mysql` (default) | running the app | MySQL, `Jdbc...Repository` classes |
+| `test` | automated tests | H2 in memory, `Jdbc...Repository` classes |
+| `memory` | Phase 1 only (Weeks 06-07) | `InMemory...Repository` classes, still used by fast unit tests |
 
 ## Code layout
 
@@ -54,4 +74,8 @@ src/main/java/com/campusbite/
   kitchen/  reports/           Fatemeh (M7, M8)
 src/main/resources/templates/<module>/   each module's pages
 src/main/resources/templates/layout/     shared layout + navigation
+db/00_create_database.sql      shared        db/01_users.sql + seed/01   Lawk
+db/02_menu.sql, 06_reviews.sql + seed/02 Pasha
+db/03_slots.sql, 04_orders.sql + seed/03 Hananeh
+db/05_status_history.sql       Fatemeh
 ```
