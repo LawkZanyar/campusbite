@@ -28,7 +28,7 @@
     <div class="table-wrap" th:unless="${users.isEmpty()}">
         <table>
             <thead>
-            <tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Created</th></tr>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Created</th><th></th></tr>
             </thead>
             <tbody>
             <tr th:each="u : ${users}">
@@ -37,6 +37,7 @@
                 <td><span class="badge" th:text="${u.role}">STUDENT</span></td>
                 <td th:text="${u.active} ? 'Yes' : 'No'">Yes</td>
                 <td th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}">date</td>
+                <td><a class="btn btn-small" th:href="@{/admin/users/{id}(id=${u.id})}">Manage</a></td>
             </tr>
             </tbody>
         </table>

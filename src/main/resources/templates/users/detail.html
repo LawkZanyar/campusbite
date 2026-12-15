@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- M2 User & Role Administration (owner: Lawk) - one user: change role, activate/deactivate -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>User &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <p><a th:href="@{/admin/users}">&larr; All users</a></p>
+
+    <div class="alert alert-success" th:if="${message}" th:text="${message}">Saved</div>
+    <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+
+    <div class="panel form">
+        <h1 th:text="${account.fullName}">Name</h1>
+        <table class="small">
+            <tr><th>Email</th><td th:text="${account.email}">email</td></tr>
+            <tr><th>Role</th><td><span class="badge" th:text="${account.role}">STUDENT</span></td></tr>
+            <tr><th>Active</th><td th:text="${account.active} ? 'Yes' : 'No (cannot log in)'">Yes</td></tr>
+            <tr><th>Created</th><td th:text="${#temporals.format(account.createdAt, 'd MMM yyyy HH:mm')}">date</td></tr>
+        </table>
+        <p class="muted small" th:if="${isMe}">This is your own account: you can't remove your admin role or deactivate yourself.</p>
+
+        <h2>Role</h2>
+        <form th:action="@{/admin/users/{id}/role(id=${account.id})}" method="post" class="inline-form">
+            <select name="role" class="narrow">
+                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                        th:selected="${r == account.role}">STUDENT</option>
+            </select>
+            <button type="submit" class="btn">Change role</button>
+        </form>
+
+        <h2>Access</h2>
+        <form th:action="@{/admin/users/{id}/active(id=${account.id})}" method="post">
+            <!-- send the OPPOSITE of the current state -->
+            <input type="hidden" name="active" th:value="${!account.active}">
+            <button type="submit" th:class="${account.active} ? 'btn btn-danger' : 'btn btn-primary'"
+                    th:text="${account.active} ? 'Deactivate account' : 'Activate account'">Deactivate</button>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

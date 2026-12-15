@@ -1,5 +1,6 @@
 package com.campusbite.users;
 
+import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.springframework.stereotype.Controller;
@@ -7,14 +8,19 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.campusbite.auth.CurrentUser;
+import com.campusbite.auth.SessionUser;
 import com.campusbite.common.BusinessException;
 
 /**
  * M2 User & Role Administration (owner: Lawk).
- * Admin pages for user accounts. (Only admins will be let in from Week 10.)
+ * Admin pages for user accounts: list + search, new staff account, user detail with
+ * change role and activate/deactivate. (Only admins will be let in from Week 10.)
  */
 @Controller
 public class UserAdminController {
@@ -60,5 +66,43 @@ public class UserAdminController {
             return "users/new";
         }
         return "redirect:/admin/users?created";
+    }
+
+    /** GET /admin/users/5: one user with the role and active forms. */
+    @GetMapping("/admin/users/{id}")
+    public String detail(@PathVariable Long id, HttpSession session, Model model) {
+        SessionUser admin = CurrentUser.require(session);
+        model.addAttribute("account", userAdminService.getUser(id));
+        model.addAttribute("roles", Role.values());
+        model.addAttribute("isMe", admin.getId().equals(id));
+        return "users/detail";
+    }
+
+    /** POST /admin/users/5/role with role=KITCHEN. Spring converts the text into the Role enum. */
+    @PostMapping("/admin/users/{id}/role")
+    public String changeRole(@PathVariable Long id, @RequestParam Role role, HttpSession session,
+                             RedirectAttributes redirectAttributes) {
+        SessionUser admin = CurrentUser.require(session);
+        try {
+            userAdminService.changeRole(admin.getId(), id, role);
+            redirectAttributes.addFlashAttribute("message", "Role changed to " + role + ".");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
+    }
+
+    /** POST /admin/users/5/active with active=false (deactivate) or true (activate). */
+    @PostMapping("/admin/users/{id}/active")
+    public String setActive(@PathVariable Long id, @RequestParam boolean active, HttpSession session,
+                            RedirectAttributes redirectAttributes) {
+        SessionUser admin = CurrentUser.require(session);
+        try {
+            userAdminService.setActive(admin.getId(), id, active);
+            redirectAttributes.addFlashAttribute("message", active ? "Account activated." : "Account deactivated.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
     }
 }

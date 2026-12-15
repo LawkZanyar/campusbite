@@ -67,4 +67,55 @@ class UserAdminServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("already exists");
     }
+
+    // ---------- business rule 7 (demo users: 1 student, 2 kitchen, 3 admin) ----------
+
+    @Test
+    void adminCanChangeAnotherUsersRole() {
+        service.changeRole(3L, 2L, Role.ADMIN);
+
+        assertThat(service.getUser(2L).getRole()).isEqualTo(Role.ADMIN);
+    }
+
+    @Test
+    void adminCannotDemoteThemselves() {
+        service.changeRole(3L, 2L, Role.ADMIN);          // even with a second admin
+
+        assertThatThrownBy(() -> service.changeRole(3L, 3L, Role.KITCHEN))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("your own admin role");
+    }
+
+    @Test
+    void lastActiveAdminCannotBeDemotedByAnotherAdmin() {
+        service.changeRole(3L, 2L, Role.ADMIN);          // user 2 becomes admin
+        service.setActive(2L, 3L, false);                 // user 2 deactivates admin 3 -> 2 is the only active admin
+
+        assertThatThrownBy(() -> service.changeRole(3L, 2L, Role.STUDENT))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("at least one active admin");
+    }
+
+    @Test
+    void adminCannotDeactivateThemselves() {
+        assertThatThrownBy(() -> service.setActive(3L, 3L, false))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("your own account");
+        assertThat(service.getUser(3L).isActive()).isTrue();
+    }
+
+    @Test
+    void deactivateAndActivateAStudent() {
+        service.setActive(3L, 1L, false);
+        assertThat(service.getUser(1L).isActive()).isFalse();
+
+        service.setActive(3L, 1L, true);
+        assertThat(service.getUser(1L).isActive()).isTrue();
+    }
+
+    @Test
+    void unknownUserIsNotFound() {
+        assertThatThrownBy(() -> service.changeRole(3L, 99L, Role.KITCHEN))
+                .isInstanceOf(com.campusbite.common.NotFoundException.class);
+    }
 }
