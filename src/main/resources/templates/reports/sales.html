@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- M8 Order History & Reports (owner: Fatemeh) - admin sales report -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Sales report &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/kitchen.css}">
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <div class="page-header">
+        <h1>Sales report</h1>
+        <!-- GET form: the range travels in the URL (?from=...&to=...) -->
+        <form class="inline-form" th:action="@{/admin/reports}" method="get">
+            <label class="inline">From <input type="date" name="from" th:value="${report.from}" class="narrow"></label>
+            <label class="inline">To <input type="date" name="to" th:value="${report.to}" class="narrow"></label>
+            <button type="submit" class="btn">Show</button>
+        </form>
+    </div>
+
+    <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+
+    <p class="muted" th:text="${#temporals.format(report.from, 'd MMM yyyy')} + ' to ' + ${#temporals.format(report.to, 'd MMM yyyy')}">range</p>
+
+    <div class="summary">
+        <div class="card"><span class="muted">Revenue (collected)</span><strong th:text="${report.totalRevenueLabel}">0 IQD</strong></div>
+        <div class="card"><span class="muted">Collected orders</span><strong th:text="${report.totalOrders}">0</strong></div>
+        <div class="card"><span class="muted">Cancelled</span><strong th:text="${report.countOf('CANCELLED')}">0</strong></div>
+        <div class="card"><span class="muted">No-show rate</span><strong th:text="${report.noShowRateLabel}">-</strong></div>
+    </div>
+
+    <div class="panel">
+        <h2>Revenue per day</h2>
+        <div class="empty" th:if="${report.days.isEmpty()}">No collected orders in this period.</div>
+        <table th:unless="${report.days.isEmpty()}">
+            <thead><tr><th>Day</th><th class="right">Orders</th><th class="right">Revenue</th></tr></thead>
+            <tbody>
+            <tr th:each="d : ${report.days}">
+                <td th:text="${#temporals.format(d.date, 'EEE d MMM')}">Mon 16 Nov</td>
+                <td class="right" th:text="${d.orders}">5</td>
+                <td class="right" th:text="${d.revenueLabel}">25,000 IQD</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>Top 5 items</h2>
+        <div class="empty" th:if="${report.topItems.isEmpty()}">Nothing sold yet.</div>
+        <table th:unless="${report.topItems.isEmpty()}">
+            <thead><tr><th>Item</th><th class="right">Sold</th><th class="right">Revenue</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${report.topItems}">
+                <td th:text="${t.name}">Chicken biryani</td>
+                <td class="right" th:text="${t.quantity}">12</td>
+                <td class="right" th:text="${t.revenueLabel}">60,000 IQD</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>
