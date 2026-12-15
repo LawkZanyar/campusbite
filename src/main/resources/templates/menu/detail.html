@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- M3 Menu Catalogue (owner: Pasha) - one menu item -->
+<!-- M3 Menu Catalogue (owner: Pasha) - one menu item with its reviews -->
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title th:text="${item.name} + ' - CampusBite'">Item - CampusBite</title>
@@ -15,6 +15,7 @@
     <!-- flash messages set by Hananeh's CartController after "Add to cart" -->
     <div class="alert alert-success" th:if="${cartMessage}" th:text="${cartMessage}">Added</div>
     <div class="alert alert-error" th:if="${cartError}" th:text="${cartError}">Error</div>
+    <div class="alert alert-success" th:if="${param.reviewed}">Thank you for your review!</div>
 
     <div class="item-detail">
         <div class="item-image">
@@ -25,6 +26,7 @@
         <div class="panel">
             <p class="muted small" th:text="${item.categoryName}">Category</p>
             <h1 th:text="${item.name}">Item name</h1>
+            <p class="rating" th:text="${reviews.summary.label}">4.5 / 5 (2 reviews)</p>
             <p th:text="${item.description}">Description</p>
             <p>
                 <strong class="price" th:text="${item.priceLabel}">5,000 IQD</strong>
@@ -45,6 +47,22 @@
             </form>
         </div>
     </div>
+
+    <section class="panel" style="margin-top:20px">
+        <div class="page-header">
+            <h2>Reviews</h2>
+            <!-- only students who picked this item up may review it (checked again on the server) -->
+            <a class="btn" th:if="${reviews.canReview}" th:href="@{/menu/items/{id}/review(id=${item.id})}"
+               th:text="${reviews.hasMyReview} ? 'Edit my review' : 'Write a review'">Write a review</a>
+        </div>
+        <p class="muted" th:if="${reviews.reviews.isEmpty()}">No reviews yet.</p>
+        <div class="review" th:each="r : ${reviews.reviews}">
+            <strong class="stars" th:text="${r.stars}">★★★★☆</strong>
+            <span th:text="${r.userName}">Name</span>
+            <span class="muted small" th:text="${#temporals.format(r.updatedAt, 'd MMM yyyy')}">date</span>
+            <p th:if="${r.comment}" th:text="${r.comment}">Comment</p>
+        </div>
+    </section>
 </main>
 
 <footer th:replace="~{layout/main :: footer}"></footer>

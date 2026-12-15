@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- M3 Menu Catalogue (owner: Pasha) - write or edit my review of one item -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Review &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/menu.css}">
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <div class="panel form">
+        <h1 th:text="'Review: ' + ${item.name}">Review: item</h1>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+
+        <form th:action="@{/menu/items/{id}/review(id=${item.id})}" th:object="${form}" method="post" novalidate>
+            <div class="form-row">
+                <label>Rating</label>
+                <!-- 5 radio buttons with the values 1..5; th:field checks the saved one -->
+                <span class="rating-choice" th:each="n : ${#numbers.sequence(1, 5)}">
+                    <label class="inline">
+                        <input type="radio" th:field="*{rating}" th:value="${n}">
+                        <span th:text="${n}">1</span>
+                    </label>
+                </span>
+                <div class="error" th:if="${#fields.hasErrors('rating')}" th:errors="*{rating}">error</div>
+            </div>
+            <div class="form-row">
+                <label for="comment">Comment (optional)</label>
+                <textarea id="comment" th:field="*{comment}" maxlength="500"></textarea>
+                <div class="error" th:if="${#fields.hasErrors('comment')}" th:errors="*{comment}">error</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save review</button>
+            <a class="btn-link" th:href="@{/menu/items/{id}(id=${item.id})}">Cancel</a>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

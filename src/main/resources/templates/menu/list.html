@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- M3 Menu Catalogue (owner: Pasha) - the menu page -->
+<!-- M3 Menu Catalogue (owner: Pasha) - the menu page with filters and search -->
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Menu &middot; CampusBite</title>
@@ -23,13 +23,16 @@
            th:text="${c.name}">Category</a>
     </div>
 
-    <!-- GET form: ticking the box reloads the page with ?veg=true -->
+    <!-- GET form: search text + vegetarian; the chosen category travels as a hidden field -->
     <form class="filter-bar" th:action="@{/menu}" method="get">
         <input type="hidden" name="category" th:if="${selectedCategory != null}" th:value="${selectedCategory}">
+        <input type="search" name="q" th:value="${q}" placeholder="Search dishes" maxlength="100" class="narrow">
         <label class="inline">
             <input type="checkbox" name="veg" value="true" th:checked="${veg}" onchange="this.form.submit()">
             Vegetarian only
         </label>
+        <button type="submit" class="btn">Search</button>
+        <a class="btn-link" th:href="@{/menu/clear-filters}">Clear filters</a>
     </form>
 
     <div class="empty" th:if="${menu.isEmpty()}">No items match your filters.</div>

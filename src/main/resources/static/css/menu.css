@@ -45,3 +45,10 @@
 @media (max-width: 700px) {
     .item-detail { grid-template-columns: 1fr; }
 }
+
+/* reviews */
+.rating { color: var(--warn); font-weight: 600; margin: 0 0 8px; }
+.stars { color: #f59f00; letter-spacing: 1px; }
+.review { border-top: 1px solid var(--border); padding: 10px 0; }
+.review p { margin: 4px 0 0; }
+.rating-choice { margin-right: 10px; }

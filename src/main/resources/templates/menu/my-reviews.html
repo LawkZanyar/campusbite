@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- M3 Menu Catalogue (owner: Pasha) - all reviews I wrote -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>My reviews &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/menu.css}">
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <h1>My reviews</h1>
+    <div class="alert alert-success" th:if="${param.deleted}">Review deleted.</div>
+
+    <div class="empty" th:if="${reviews.isEmpty()}">
+        You have not reviewed anything yet. After you pick up an order you can review its items.
+    </div>
+
+    <div class="table-wrap" th:unless="${reviews.isEmpty()}">
+        <table>
+            <thead><tr><th>Item</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${reviews}">
+                <td><a th:href="@{/menu/items/{id}(id=${r.menuItemId})}" th:text="${r.itemName}">Item</a></td>
+                <td class="stars" th:text="${r.stars}">★★★★☆</td>
+                <td th:text="${r.comment}">Comment</td>
+                <td th:text="${#temporals.format(r.updatedAt, 'd MMM yyyy')}">date</td>
+                <td>
+                    <a class="btn btn-small" th:href="@{/menu/items/{id}/review(id=${r.menuItemId})}">Edit</a>
+                    <form th:action="@{/reviews/{id}/delete(id=${r.id})}" method="post" class="inline-form"
+                          onsubmit="return confirm('Delete this review?');">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>
