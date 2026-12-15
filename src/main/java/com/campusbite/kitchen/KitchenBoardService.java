@@ -11,11 +11,13 @@ import org.springframework.stereotype.Service;
 import com.campusbite.checkout.Order;
 import com.campusbite.checkout.OrderRepository;
 import com.campusbite.checkout.OrderStatus;
+import com.campusbite.common.BusinessException;
 import com.campusbite.common.NotFoundException;
 
 /**
  * M7 Kitchen Order Board (owner: Fatemeh).
- * Builds the kitchen board and lets the kitchen move orders to the next status.
+ * Builds the kitchen board and lets the kitchen move orders to the next status,
+ * one at a time or many at once.
  */
 @Service
 public class KitchenBoardService {
@@ -31,22 +33,30 @@ public class KitchenBoardService {
 
     /**
      * The board for one date. Key = slot label ("12:00 - 12:15"), value = the cards
-     * in that slot. Cancelled orders are left out. The repository returns orders
-     * sorted by slot time, and a LinkedHashMap keeps that order.
+     * in that slot. Cancelled orders are left out. Inside a slot the open orders come
+     * first and the finished ones (COLLECTED, NO_SHOW) last.
      */
     public Map<String, List<BoardCard>> getBoard(LocalDate date) {
-        Map<String, List<BoardCard>> board = new LinkedHashMap<>();
+        Map<String, List<BoardCard>> open = new LinkedHashMap<>();
+        Map<String, List<BoardCard>> finished = new LinkedHashMap<>();
         for (Order order : orderRepository.findBySlotDate(date)) {
             if (order.getStatus() == OrderStatus.CANCELLED) {
                 continue;
             }
             String slotLabel = order.getSlotLabel();
-            if (!board.containsKey(slotLabel)) {
-                board.put(slotLabel, new ArrayList<>());
+            open.putIfAbsent(slotLabel, new ArrayList<>());
+            finished.putIfAbsent(slotLabel, new ArrayList<>());
+            BoardCard card = new BoardCard(order, kitchenButtons(order.getStatus()));
+            if (StatusFlow.isFinal(order.getStatus())) {
+                finished.get(slotLabel).add(card);
+            } else {
+                open.get(slotLabel).add(card);
             }
-            board.get(slotLabel).add(new BoardCard(order, kitchenButtons(order.getStatus())));
         }
-        return board;
+        for (Map.Entry<String, List<BoardCard>> entry : open.entrySet()) {
+            entry.getValue().addAll(finished.get(entry.getKey()));
+        }
+        return open;
     }
 
     /**
@@ -61,6 +71,26 @@ public class KitchenBoardService {
             throw new InvalidStatusTransitionException("Only the student can cancel an order.");
         }
         orderStatusService.changeStatus(orderId, next, staffUserId);
+    }
+
+    /**
+     * Bulk update: tries every ticked order. An order that can't move (wrong status,
+     * unknown id) is skipped and counted, the others still change. Each changeStatus
+     * call goes through Spring's proxy of OrderStatusService, so every order gets its
+     * own transaction: one failure doesn't undo the others.
+     */
+    public BulkResult updateMany(List<Long> orderIds, OrderStatus next, Long staffUserId) {
+        int changed = 0;
+        int skipped = 0;
+        for (Long orderId : orderIds) {
+            try {
+                updateStatus(orderId, next, staffUserId);
+                changed++;
+            } catch (BusinessException | NotFoundException ex) {
+                skipped++;       // not allowed now (wrong status) or the id does not exist
+            }
+        }
+        return new BulkResult(changed, skipped);
     }
 
     /**

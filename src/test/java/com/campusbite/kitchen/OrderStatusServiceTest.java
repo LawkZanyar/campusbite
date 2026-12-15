@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -94,5 +95,48 @@ class OrderStatusServiceTest {
         service.changeStatus(1L, OrderStatus.CANCELLED, 1L);
 
         assertThat(board.getBoard(LocalDate.now()).get("12:00 - 12:15")).hasSize(1);
+    }
+
+    /** A service whose clock always says "today at hh:mm". */
+    private OrderStatusService serviceAt(int hour, int minute) {
+        ZoneId zone = ZoneId.systemDefault();
+        Clock fixed = Clock.fixed(LocalDate.now().atTime(hour, minute).atZone(zone).toInstant(), zone);
+        return new OrderStatusService(orders, new InMemoryStatusHistoryRepository(), fixed);
+    }
+
+    @Test
+    void noShowIsRefusedBefore30MinutesAfterTheSlotEnds() {
+        // order #3 is READY for 12:15 - 12:30, so NO_SHOW is allowed from 13:00
+        assertThatThrownBy(() -> serviceAt(12, 45).changeStatus(3L, OrderStatus.NO_SHOW, 2L))
+                .isInstanceOf(InvalidStatusTransitionException.class)
+                .hasMessageContaining("30 minutes");
+        assertThat(orders.findById(3L).get().getStatus()).isEqualTo(OrderStatus.READY);
+
+        serviceAt(13, 5).changeStatus(3L, OrderStatus.NO_SHOW, 2L);
+        assertThat(orders.findById(3L).get().getStatus()).isEqualTo(OrderStatus.NO_SHOW);
+    }
+
+    @Test
+    void bulkUpdateChangesValidOrdersAndSkipsTheRest() {
+        // #2 is PREPARING (can go READY), #1 PLACED and #4 COLLECTED can't, #99 does not exist
+        BulkResult result = board.updateMany(List.of(2L, 1L, 4L, 99L), OrderStatus.READY, 2L);
+
+        assertThat(result.getChanged()).isEqualTo(1);
+        assertThat(result.getSkipped()).isEqualTo(3);
+        assertThat(result.getMessage()).isEqualTo("1 changed, 3 skipped");
+        assertThat(orders.findById(2L).get().getStatus()).isEqualTo(OrderStatus.READY);
+        assertThat(orders.findById(1L).get().getStatus()).isEqualTo(OrderStatus.PLACED);
+    }
+
+    @Test
+    void finishedOrdersAreShownLastInTheirSlot() {
+        service.changeStatus(3L, OrderStatus.COLLECTED, 2L);     // 12:15 slot has only #3
+        service.changeStatus(1L, OrderStatus.PREPARING, 2L);
+        service.changeStatus(1L, OrderStatus.READY, 2L);
+        service.changeStatus(1L, OrderStatus.COLLECTED, 2L);     // #1 finished, #2 still open
+
+        List<BoardCard> noon = board.getBoard(LocalDate.now()).get("12:00 - 12:15");
+        assertThat(noon.get(0).getOrder().getId()).isEqualTo(2L);
+        assertThat(noon.get(1).getOrder().getId()).isEqualTo(1L);
     }
 }

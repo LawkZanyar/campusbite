@@ -22,6 +22,18 @@
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Done</div>
     <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
 
+    <!--
+      Bulk form. HTML does not allow a form inside another form, so the checkboxes on the
+      cards are linked to this form with the attribute form="bulkForm".
+    -->
+    <form id="bulkForm" th:action="@{/kitchen/orders/bulk-status}" method="post" class="inline-form bulk-bar"
+          th:unless="${board.isEmpty()}">
+        <input type="hidden" name="status" value="READY">
+        <input type="hidden" name="date" th:value="${date}">
+        <button type="submit" class="btn btn-primary">Mark ticked orders READY</button>
+        <span class="muted small">Tick PREPARING orders below.</span>
+    </form>
+
     <div class="empty" th:if="${board.isEmpty()}">No orders for this day.</div>
 
     <div class="board">
@@ -35,6 +47,8 @@
             <article class="order-card" th:each="card : ${entry.value}"
                      th:classappend="'card-' + ${card.order.status}">
                 <div class="order-card-top">
+                    <input type="checkbox" name="orderIds" form="bulkForm" th:value="${card.order.id}"
+                           th:if="${card.order.status.name() == 'PREPARING'}" title="Select for bulk update">
                     <strong th:text="'#' + ${card.order.id}">#12</strong>
                     <span class="code" th:text="${card.order.pickupCode}">K7P3QX</span>
                     <span class="badge" th:classappend="'status-' + ${card.order.status}"

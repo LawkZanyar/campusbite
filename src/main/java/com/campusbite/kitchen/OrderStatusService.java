@@ -34,11 +34,16 @@ public class OrderStatusService {
         this.clock = clock;
     }
 
+    /** NO_SHOW is allowed this many minutes after the pickup slot ends (business rule 1). */
+    public static final int NO_SHOW_AFTER_MINUTES = 30;
+
     /**
      * Moves an order to a new status.
-     * 1. load the order (locked in MySQL so two clicks can't both change it)
+     * 1. load the order and LOCK its row (SELECT ... FOR UPDATE) until this transaction ends,
+     *    so two staff clicking at the same moment can't both change it
      * 2. check the move is allowed by StatusFlow
-     * 3. save the new status and a history row - both or neither (@Transactional)
+     * 3. NO_SHOW only after the slot end + 30 minutes
+     * 4. save the new status and a history row - both or neither (@Transactional)
      *
      * @throws NotFoundException                if the order does not exist
      * @throws InvalidStatusTransitionException if the move is not allowed
@@ -52,8 +57,13 @@ public class OrderStatusService {
             throw new InvalidStatusTransitionException(
                     "Can't move order #" + orderId + " from " + current + " to " + next + ".");
         }
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (next == OrderStatus.NO_SHOW && now.isBefore(order.getSlotEnd().plusMinutes(NO_SHOW_AFTER_MINUTES))) {
+            throw new InvalidStatusTransitionException("Order #" + orderId + " can only be marked NO_SHOW "
+                    + NO_SHOW_AFTER_MINUTES + " minutes after its pickup time ends.");
+        }
         orderRepository.updateStatus(orderId, next);
-        historyRepository.add(new StatusChange(orderId, current, next, actorId, LocalDateTime.now(clock)));
+        historyRepository.add(new StatusChange(orderId, current, next, actorId, now));
     }
 
     /** Writes the first history row of a new order (nothing -> PLACED). Called by checkout. */
