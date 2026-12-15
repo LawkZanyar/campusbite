@@ -113,4 +113,38 @@ class AuthServiceTest {
 
         assertThat(authService.getUser(1L).getFullName()).isEqualTo("New Name");
     }
+
+    private PasswordForm passwords(String current, String newOne, String confirm) {
+        PasswordForm form = new PasswordForm();
+        form.setCurrentPassword(current);
+        form.setNewPassword(newOne);
+        form.setConfirmNewPassword(confirm);
+        return form;
+    }
+
+    @Test
+    void changePasswordWorksAndTheNewPasswordLogsIn() {
+        authService.changePassword(1L, passwords("Pass123!", "NewSecret9", "NewSecret9"));
+
+        assertThat(authService.login("student@campusbite.test", "NewSecret9").getId()).isEqualTo(1L);
+        assertThatThrownBy(() -> authService.login("student@campusbite.test", "Pass123!"))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void changePasswordNeedsTheRightCurrentPassword() {
+        assertThatThrownBy(() -> authService.changePassword(1L, passwords("wrong", "NewSecret9", "NewSecret9")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("current password is not correct");
+    }
+
+    @Test
+    void newPasswordMustBeDifferentAndConfirmed() {
+        assertThatThrownBy(() -> authService.changePassword(1L, passwords("Pass123!", "Pass123!", "Pass123!")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("must be different");
+        assertThatThrownBy(() -> authService.changePassword(1L, passwords("Pass123!", "NewSecret9", "NewSecret8")))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("do not match");
+    }
 }

@@ -11,7 +11,7 @@ import com.campusbite.users.UserRepository;
 
 /**
  * M1 Authentication & Accounts (owner: Lawk).
- * Business rules for accounts: register, log in, edit my profile.
+ * Business rules for accounts: register, log in, edit my profile, change my password.
  * Controllers never hash passwords or look up users themselves; they call this service.
  */
 @Service
@@ -82,6 +82,28 @@ public class AuthService {
     public void updateProfile(Long userId, ProfileForm form) {
         User user = getUser(userId);
         user.setFullName(form.getFullName().trim());
+        userRepository.update(user);
+    }
+
+    /**
+     * Changes the password of the logged-in user.
+     * Rules: the current password must be right (so somebody at an unlocked computer can't
+     * take over the account), the new one must be different and typed the same twice.
+     *
+     * @throws BusinessException if a rule is broken
+     */
+    public void changePassword(Long userId, PasswordForm form) {
+        User user = getUser(userId);
+        if (!passwordEncoder.matches(form.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BusinessException("Your current password is not correct.");
+        }
+        if (form.getNewPassword().equals(form.getCurrentPassword())) {
+            throw new BusinessException("The new password must be different from the current one.");
+        }
+        if (!form.getNewPassword().equals(form.getConfirmNewPassword())) {
+            throw new BusinessException("The two new passwords do not match.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(form.getNewPassword()));
         userRepository.update(user);
     }
 }
