@@ -17,6 +17,8 @@
         <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
 
         <form th:action="@{/login}" th:object="${form}" method="post" novalidate>
+            <!-- the page to go back to after logging in (set by the LoginInterceptor) -->
+            <input type="hidden" name="next" th:if="${next}" th:value="${next}">
             <div class="form-row">
                 <label for="email">Email</label>
                 <input type="email" id="email" th:field="*{email}" th:errorclass="field-error" autofocus>
