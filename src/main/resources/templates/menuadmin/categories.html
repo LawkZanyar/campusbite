@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- M4 Menu & Stock Management (owner: Pasha) - categories: add, rename, delete -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Categories &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/menu.css}">
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <p><a th:href="@{/admin/items}">&larr; Menu items</a></p>
+    <h1>Categories</h1>
+
+    <div class="alert alert-success" th:if="${param.saved}">Category saved.</div>
+    <div class="alert alert-success" th:if="${param.deleted}">Category deleted.</div>
+    <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Name and position</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${categories}">
+                <td>
+                    <!-- each row is its own small POST form -->
+                    <form th:action="@{/admin/categories/{id}/rename(id=${c.id})}" method="post" class="inline-form">
+                        <input type="text" name="name" th:value="${c.name}" maxlength="60" class="narrow">
+                        <input type="number" name="sortOrder" th:value="${c.sortOrder}" min="0" max="99" class="narrow">
+                        <button type="submit" class="btn btn-small">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post" class="inline-form"
+                          onsubmit="return confirm('Delete this category?');">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+        <h2>Add a category</h2>
+        <form th:action="@{/admin/categories}" th:object="${form}" method="post" class="inline-form" novalidate>
+            <label class="inline">Name <input type="text" th:field="*{name}" maxlength="60" class="narrow"></label>
+            <label class="inline">Position <input type="number" th:field="*{sortOrder}" min="0" max="99" class="narrow"></label>
+            <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <ul class="error" th:if="${#fields.hasErrors('${form.*}')}">
+            <li th:each="err : ${#fields.errors('${form.*}')}" th:text="${err}">error</li>
+        </ul>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

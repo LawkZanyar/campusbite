@@ -13,7 +13,7 @@ import com.campusbite.menu.MenuRepository;
 
 /**
  * M4 Menu & Stock Management (owner: Pasha).
- * Business rules for adding, editing and deleting menu items.
+ * Business rules for adding, editing and deleting menu items and categories.
  */
 @Service
 public class MenuAdminService {
@@ -87,6 +87,60 @@ public class MenuAdminService {
                     + "\" has orders, so it can't be deleted. Untick \"available\" instead.");
         }
         menuRepository.deleteItem(itemId);
+    }
+
+    // ---------- categories ----------
+
+    /**
+     * Adds a category. Rule: the name must be unique (ignoring upper/lower case).
+     *
+     * @throws BusinessException if the name is already used
+     */
+    public Category createCategory(CategoryForm form) {
+        String name = form.getName().trim();
+        checkCategoryNameFree(name, null);
+        return menuRepository.saveCategory(new Category(null, name, form.getSortOrder()));
+    }
+
+    /**
+     * Renames a category and/or changes its position.
+     *
+     * @throws NotFoundException if the category does not exist
+     * @throws BusinessException if another category already has the name
+     */
+    public void renameCategory(Long categoryId, CategoryForm form) {
+        Category category = menuRepository.findCategoryById(categoryId)
+                .orElseThrow(() -> new NotFoundException("Category " + categoryId + " was not found."));
+        String name = form.getName().trim();
+        checkCategoryNameFree(name, categoryId);
+        category.setName(name);
+        category.setSortOrder(form.getSortOrder());
+        menuRepository.updateCategory(category);
+    }
+
+    /**
+     * Deletes an empty category. Its items would point to nothing (the foreign key also refuses).
+     *
+     * @throws BusinessException if items still use it
+     */
+    public void deleteCategory(Long categoryId) {
+        if (menuRepository.findCategoryById(categoryId).isEmpty()) {
+            throw new NotFoundException("Category " + categoryId + " was not found.");
+        }
+        if (menuRepository.countItemsInCategory(categoryId) > 0) {
+            throw new BusinessException("This category still has items. Move or delete its items first.");
+        }
+        menuRepository.deleteCategory(categoryId);
+    }
+
+    /** Helper: a loop over all categories; equalsIgnoreCase so "Drinks" and "drinks" clash. */
+    private void checkCategoryNameFree(String name, Long ignoreId) {
+        for (Category existing : menuRepository.findAllCategories()) {
+            boolean sameName = existing.getName().equalsIgnoreCase(name);
+            if (sameName && !existing.getId().equals(ignoreId)) {
+                throw new BusinessException("A category called \"" + name + "\" already exists.");
+            }
+        }
     }
 
     /** Helper: loads an item or throws NotFoundException. */

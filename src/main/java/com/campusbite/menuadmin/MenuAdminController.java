@@ -15,7 +15,7 @@ import com.campusbite.common.BusinessException;
 
 /**
  * M4 Menu & Stock Management (owner: Pasha).
- * Admin pages to list, add, edit and delete menu items.
+ * Admin pages to list, add, edit and delete menu items and categories.
  * (Only admins will be let in from Week 10.)
  */
 @Controller
@@ -95,6 +95,66 @@ public class MenuAdminController {
             return "redirect:/admin/items";
         }
         return "redirect:/admin/items?deleted";
+    }
+
+    // ---------- categories ----------
+
+    /** GET /admin/categories: the list (each row can be renamed/deleted) + the "add" form. */
+    @GetMapping("/admin/categories")
+    public String categories(Model model) {
+        model.addAttribute("form", new CategoryForm());
+        model.addAttribute("categories", menuAdminService.listCategories());
+        return "menuadmin/categories";
+    }
+
+    /** POST /admin/categories: add a category. */
+    @PostMapping("/admin/categories")
+    public String createCategory(@Valid @ModelAttribute("form") CategoryForm form, BindingResult bindingResult,
+                                 Model model) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("categories", menuAdminService.listCategories());
+            return "menuadmin/categories";
+        }
+        try {
+            menuAdminService.createCategory(form);
+        } catch (BusinessException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("categories", menuAdminService.listCategories());
+            return "menuadmin/categories";
+        }
+        return "redirect:/admin/categories?saved";
+    }
+
+    /**
+     * POST /admin/categories/3/rename (from the small form in each row).
+     * A validation error is sent back as a flash message, because each row is its own form.
+     */
+    @PostMapping("/admin/categories/{id}/rename")
+    public String renameCategory(@PathVariable Long id, @Valid @ModelAttribute("renameForm") CategoryForm form,
+                                 BindingResult bindingResult, RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", bindingResult.getFieldErrors().get(0).getDefaultMessage());
+            return "redirect:/admin/categories";
+        }
+        try {
+            menuAdminService.renameCategory(id, form);
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/admin/categories";
+        }
+        return "redirect:/admin/categories?saved";
+    }
+
+    /** POST /admin/categories/3/delete: refused while items still use it. */
+    @PostMapping("/admin/categories/{id}/delete")
+    public String deleteCategory(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            menuAdminService.deleteCategory(id);
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/admin/categories";
+        }
+        return "redirect:/admin/categories?deleted";
     }
 
     /** Helper: what the form page needs besides the form itself. */

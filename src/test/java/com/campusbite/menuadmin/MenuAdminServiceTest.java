@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.campusbite.common.BusinessException;
 import com.campusbite.common.NotFoundException;
+import com.campusbite.menu.Category;
 import com.campusbite.menu.InMemoryMenuRepository;
 import com.campusbite.menu.MenuItem;
 
@@ -83,5 +84,49 @@ class MenuAdminServiceTest {
         service.deleteItem(13L);
 
         assertThatThrownBy(() -> service.getItemForm(13L)).isInstanceOf(NotFoundException.class);
+    }
+
+    // ---------- categories ----------
+
+    private CategoryForm category(String name, int sortOrder) {
+        CategoryForm form = new CategoryForm();
+        form.setName(name);
+        form.setSortOrder(sortOrder);
+        return form;
+    }
+
+    @Test
+    void createCategoryWithUniqueName() {
+        Category salads = service.createCategory(category(" Salads ", 5));
+
+        assertThat(salads.getName()).isEqualTo("Salads");
+        assertThat(service.listCategories()).hasSize(5);
+    }
+
+    @Test
+    void categoryNamesMustBeUniqueIgnoringCase() {
+        assertThatThrownBy(() -> service.createCategory(category("DRINKS", 9)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("already exists");
+        assertThatThrownBy(() -> service.renameCategory(1L, category("drinks", 1)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void renameKeepsTheSameNameAllowed() {
+        service.renameCategory(1L, category("Hot meals", 7));
+
+        assertThat(service.listCategories().get(3).getName()).isEqualTo("Hot meals");   // now last (7)
+    }
+
+    @Test
+    void categoryWithItemsCannotBeDeletedButAnEmptyOneCan() {
+        assertThatThrownBy(() -> service.deleteCategory(1L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Move or delete its items first");
+
+        Category empty = service.createCategory(category("Specials", 6));
+        service.deleteCategory(empty.getId());
+        assertThat(service.listCategories()).hasSize(4);
     }
 }
