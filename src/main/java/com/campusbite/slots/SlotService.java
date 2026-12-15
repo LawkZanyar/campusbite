@@ -70,6 +70,37 @@ public class SlotService {
         return created;
     }
 
+    /**
+     * Changes the capacity of a slot. Rule: it can't go below the number of active
+     * orders already in the slot, or the slot would be over-booked.
+     *
+     * @throws BusinessException if the new capacity is too small
+     */
+    public void updateCapacity(Long slotId, int capacity) {
+        PickupSlot slot = findById(slotId);
+        int active = slotRepository.countActiveOrders(slotId);
+        if (capacity < active) {
+            throw new BusinessException("This slot already has " + active
+                    + " active orders, so the capacity can't be lower than " + active + ".");
+        }
+        slotRepository.updateCapacity(slot.getId(), capacity);
+    }
+
+    /**
+     * Deletes a slot that has never been used. Orders (of any status, also cancelled
+     * ones) point to their slot, so a used slot must stay (the foreign key also refuses).
+     *
+     * @throws BusinessException if the slot has orders
+     */
+    public void deleteSlot(Long slotId) {
+        PickupSlot slot = findById(slotId);
+        if (slotRepository.countAllOrders(slotId) > 0) {
+            throw new BusinessException("The slot " + slot.getLabel()
+                    + " has orders, so it can't be deleted. Lower its capacity instead.");
+        }
+        slotRepository.delete(slotId);
+    }
+
     /** True if a student may still choose this slot at time "now": a place is free and the cut-off is not passed. */
     public boolean isBookable(PickupSlot slot, LocalDateTime now) {
         boolean beforeCutoff = !slot.getStartDateTime().isBefore(now.plusMinutes(CUTOFF_MINUTES));

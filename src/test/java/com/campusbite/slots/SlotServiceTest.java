@@ -110,6 +110,26 @@ class SlotServiceTest {
     }
 
     @Test
+    void capacityCanBeChangedButNotBelowActiveOrders() {
+        slotService.updateCapacity(5L, 5);                     // 12:00 has 2 active sample orders
+        assertThat(slotService.findById(5L).getCapacity()).isEqualTo(5);
+
+        assertThatThrownBy(() -> slotService.updateCapacity(5L, 1))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("can't be lower than 2");
+    }
+
+    @Test
+    void unusedSlotCanBeDeletedButSlotWithOrdersCannot() {
+        slotService.deleteSlot(1L);                            // 11:00 has no orders
+        assertThat(slotService.listForDate(today)).hasSize(11);
+
+        assertThatThrownBy(() -> slotService.deleteSlot(7L))  // 12:30 has a COLLECTED order
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("has orders");
+    }
+
+    @Test
     void unknownSlotThrowsNotFound() {
         assertThatThrownBy(() -> slotService.findById(999L)).isInstanceOf(NotFoundException.class);
     }

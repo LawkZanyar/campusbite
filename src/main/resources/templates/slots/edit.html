@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- M6 Pickup Slots (owner: Hananeh) - change the capacity of one slot -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Edit slot &middot; CampusBite</title>
+    <th:block th:replace="~{layout/main :: head}"></th:block>
+</head>
+<body>
+<header th:replace="~{layout/main :: nav}"></header>
+
+<main class="container">
+    <div class="panel form">
+        <h1 th:text="'Slot ' + ${slot.label}">Slot 12:00 - 12:15</h1>
+        <p class="muted" th:text="${#temporals.format(slot.date, 'EEEE d MMMM yyyy')} + ' - ' + ${slot.used} + ' active order(s)'">date</p>
+
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+
+        <form th:action="@{/admin/slots/{id}/edit(id=${slot.id})}" th:object="${form}" method="post" novalidate>
+            <div class="form-row">
+                <label for="capacity">Capacity (orders in this slot)</label>
+                <input type="number" id="capacity" th:field="*{capacity}" min="1" max="100" th:errorclass="field-error">
+                <div class="error" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}">error</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn-link" th:href="@{/admin/slots(date=${slot.date})}">Cancel</a>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

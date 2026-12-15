@@ -21,6 +21,8 @@
 
     <div class="alert alert-success" th:if="${param.created}"
          th:text="${param.created[0]} + ' slot(s) created.'">12 slot(s) created.</div>
+    <div class="alert alert-success" th:if="${param.updated}">Capacity saved.</div>
+    <div class="alert alert-success" th:if="${message}" th:text="${message}">Deleted</div>
     <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
 
     <p class="muted" th:text="'Slots for ' + ${#temporals.format(date, 'EEEE d MMMM yyyy')}">Slots for ...</p>
@@ -36,6 +38,7 @@
                 <th>Used</th>
                 <th>Remaining</th>
                 <th>State</th>
+                <th></th>
             </tr>
             </thead>
             <tbody>
@@ -47,6 +50,13 @@
                 <td>
                     <span class="badge badge-full" th:if="${slot.full}">Full</span>
                     <span class="badge badge-ok" th:unless="${slot.full}">Available</span>
+                </td>
+                <td>
+                    <a class="btn btn-small" th:href="@{/admin/slots/{id}/edit(id=${slot.id})}">Edit</a>
+                    <form th:action="@{/admin/slots/{id}/delete(id=${slot.id})}" method="post" class="inline-form"
+                          onsubmit="return confirm('Delete this slot?');">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
                 </td>
             </tr>
             </tbody>
