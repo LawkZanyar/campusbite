@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- M8 Order History & Reports (owner: Fatemeh) - one order with pickup code, items and timeline -->
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <title>Order &middot; CampusBite</title>
     <th:block th:replace="~{layout/main :: head}"></th:block>
@@ -11,6 +12,11 @@
 
 <main class="container">
     <p th:if="${isOwner}"><a th:href="@{/orders}">&larr; My orders</a></p>
+    <!-- staff came from the kitchen board: show them a way back and to the full history -->
+    <p sec:authorize="hasAnyRole('KITCHEN','ADMIN')">
+        <a th:href="@{/kitchen}">&larr; Kitchen board</a> &middot;
+        <a th:href="@{/kitchen/orders/{id}(id=${order.id})}">Full status history</a>
+    </p>
 
     <div class="alert alert-success" th:if="${param.placed}">Thank you! Your order is placed. Show this code at the counter.</div>
     <div class="alert alert-success" th:if="${param.cancelled}">Your order was cancelled.</div>
