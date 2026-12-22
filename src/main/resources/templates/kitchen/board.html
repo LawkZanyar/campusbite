@@ -34,6 +34,11 @@
         <span class="muted small">Tick PREPARING orders below.</span>
     </form>
 
+    <p class="muted small" id="refresh-status">The board refreshes itself every 20 seconds.</p>
+
+    <!-- kitchen.js replaces the inside of this container with GET /kitchen/fragment -->
+    <div id="board-container" th:attr="data-refresh-url=@{/kitchen/fragment(date=${date})}">
+    <div th:fragment="board">
     <div class="empty" th:if="${board.isEmpty()}">No orders for this day.</div>
 
     <div class="board">
@@ -74,7 +79,11 @@
             </article>
         </section>
     </div>
+    </div>
+    </div>
 </main>
+
+<script th:src="@{/js/kitchen.js}"></script>
 
 <footer th:replace="~{layout/main :: footer}"></footer>
 </body>

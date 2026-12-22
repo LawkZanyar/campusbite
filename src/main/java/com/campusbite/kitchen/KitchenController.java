@@ -50,6 +50,19 @@ public class KitchenController {
     }
 
     /**
+     * GET /kitchen/fragment?date=... - only the board part of the page. kitchen.js calls it
+     * every 20 seconds. "kitchen/board :: board" = the th:fragment called "board" inside
+     * templates/kitchen/board.html, rendered with the same model as the full page.
+     */
+    @GetMapping("/kitchen/fragment")
+    public String boardFragment(@RequestParam(required = false)
+                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                HttpSession session, Model model) {
+        board(date, session, model);
+        return "kitchen/board :: board";
+    }
+
+    /**
      * POST /kitchen/orders/12/status with status=READY (one button on a card).
      * Spring converts the text "READY" into OrderStatus.READY.
      */
