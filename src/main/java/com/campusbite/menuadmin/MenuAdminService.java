@@ -19,10 +19,12 @@ import com.campusbite.menu.MenuRepository;
 public class MenuAdminService {
 
     private final MenuRepository menuRepository;
+    private final ImageStorage imageStorage;
 
-    /** Constructor injection of my MenuRepository (M3 contract). */
-    public MenuAdminService(MenuRepository menuRepository) {
+    /** Constructor injection of my MenuRepository (M3 contract) and the photo storage. */
+    public MenuAdminService(MenuRepository menuRepository, ImageStorage imageStorage) {
         this.menuRepository = menuRepository;
+        this.imageStorage = imageStorage;
     }
 
     /** Every item, also unavailable ones, grouped by category. */
@@ -50,14 +52,16 @@ public class MenuAdminService {
         form.setVegetarian(item.isVegetarian());
         form.setAvailable(item.isAvailable());
         form.setDailyStock(item.getDailyStock());
+        form.setCurrentImageUrl(item.getImageUrl());
         return form;
     }
 
-    /** Creates a new item. Today's stock starts at the daily stock. */
+    /** Creates a new item (with an optional photo). Today's stock starts at the daily stock. */
     public MenuItem createItem(ItemForm form) {
         checkCategoryExists(form.getCategoryId());
         MenuItem item = new MenuItem();
         copyFormToItem(form, item);
+        item.setImageUrl(imageStorage.store(form.getImage()));
         item.setStockLeft(form.getDailyStock());
         return menuRepository.saveItem(item);
     }
@@ -68,6 +72,10 @@ public class MenuAdminService {
         MenuItem item = findItem(itemId);
         boolean stockChanged = !Objects.equals(item.getDailyStock(), form.getDailyStock());
         copyFormToItem(form, item);
+        String newImage = imageStorage.store(form.getImage());
+        if (newImage != null) {
+            item.setImageUrl(newImage);          // no file chosen = keep the old photo
+        }
         if (stockChanged) {
             item.setStockLeft(form.getDailyStock());
         }

@@ -6,6 +6,8 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 
+import org.springframework.web.multipart.MultipartFile;
+
 /**
  * M4 Menu & Stock Management (owner: Pasha).
  * The "new item" / "edit item" form. Integer (not int) for numbers, so an empty
@@ -37,6 +39,12 @@ public class ItemForm {
     @Max(value = 1000, message = "Daily stock can be at most 1000")
     private Integer dailyStock;
 
+    /** Optional new photo (JPEG/PNG, max 2 MB - checked by ImageStorage). */
+    private MultipartFile image;
+
+    /** Only for showing the current photo on the edit page. */
+    private String currentImageUrl;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
@@ -57,4 +65,10 @@ public class ItemForm {
 
     public Integer getDailyStock() { return dailyStock; }
     public void setDailyStock(Integer dailyStock) { this.dailyStock = dailyStock; }
+
+    public MultipartFile getImage() { return image; }
+    public void setImage(MultipartFile image) { this.image = image; }
+
+    public String getCurrentImageUrl() { return currentImageUrl; }
+    public void setCurrentImageUrl(String currentImageUrl) { this.currentImageUrl = currentImageUrl; }
 }

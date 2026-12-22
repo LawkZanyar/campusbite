@@ -15,8 +15,9 @@
 
         <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
 
+        <!-- enctype multipart/form-data: needed to send a FILE with the form -->
         <form th:action="${itemId == null} ? @{/admin/items/new} : @{/admin/items/{id}/edit(id=${itemId})}"
-              th:object="${form}" method="post" novalidate>
+              th:object="${form}" method="post" enctype="multipart/form-data" novalidate>
             <div class="form-row">
                 <label for="name">Name</label>
                 <input type="text" id="name" th:field="*{name}" th:errorclass="field-error">
@@ -44,6 +45,12 @@
                 <label for="dailyStock">Daily stock (empty = unlimited)</label>
                 <input type="number" id="dailyStock" th:field="*{dailyStock}" min="0" th:errorclass="field-error">
                 <div class="error" th:if="${#fields.hasErrors('dailyStock')}" th:errors="*{dailyStock}">error</div>
+            </div>
+            <div class="form-row">
+                <label for="image">Photo (JPEG or PNG, max 2 MB)</label>
+                <img th:if="*{currentImageUrl}" th:src="@{*{currentImageUrl}}" alt="current photo" class="thumb">
+                <input type="file" id="image" name="image" accept="image/jpeg,image/png">
+                <input type="hidden" th:field="*{currentImageUrl}">
             </div>
             <div class="form-row">
                 <label class="inline"><input type="checkbox" th:field="*{vegetarian}"> Vegetarian</label>

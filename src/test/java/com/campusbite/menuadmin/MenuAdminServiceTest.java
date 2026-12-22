@@ -3,8 +3,11 @@ package com.campusbite.menuadmin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Path;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.campusbite.common.BusinessException;
 import com.campusbite.common.NotFoundException;
@@ -21,10 +24,13 @@ class MenuAdminServiceTest {
     private InMemoryMenuRepository repository;
     private MenuAdminService service;
 
+    @TempDir
+    Path photoFolder;
+
     @BeforeEach
     void setUp() {
         repository = new InMemoryMenuRepository();
-        service = new MenuAdminService(repository);
+        service = new MenuAdminService(repository, new ImageStorage(photoFolder.toString()));
     }
 
     private ItemForm form(String name, int price, long categoryId, Integer dailyStock) {
@@ -84,6 +90,17 @@ class MenuAdminServiceTest {
         service.deleteItem(13L);
 
         assertThatThrownBy(() -> service.getItemForm(13L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void createItemWithAPhotoStoresItsAddress() {
+        ItemForm form = form("Mint lemonade", 1500, 3L, null);
+        form.setImage(new org.springframework.mock.web.MockMultipartFile("image", "x.png", "image/png", new byte[] {1}));
+
+        MenuItem item = service.createItem(form);
+
+        assertThat(item.getImageUrl()).startsWith("/images/");
+        assertThat(service.getItemForm(item.getId()).getCurrentImageUrl()).isEqualTo(item.getImageUrl());
     }
 
     // ---------- categories ----------
