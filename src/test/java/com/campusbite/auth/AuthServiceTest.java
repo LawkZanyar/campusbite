@@ -15,7 +15,7 @@ import com.campusbite.users.User;
 
 /**
  * M1 Authentication & Accounts (owner: Lawk).
- * Unit tests for AuthService. No Spring: we create the objects ourselves with "new",
+ * Unit tests for AuthService (logging in itself is tested in AccessControlTest). No Spring: we create the objects ourselves with "new",
  * which is exactly what constructor injection makes possible.
  */
 class AuthServiceTest {
@@ -75,36 +75,6 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginWithRightPasswordReturnsSessionUser() {
-        SessionUser user = authService.login(" Kitchen@CampusBite.test ", "Pass123!");
-
-        assertThat(user.getRole()).isEqualTo(Role.KITCHEN);
-        assertThat(user.isStaff()).isTrue();
-        assertThat(user.getFullName()).isEqualTo("Demo Kitchen");
-    }
-
-    @Test
-    void loginWithWrongPasswordOrUnknownEmailGivesSameMessage() {
-        assertThatThrownBy(() -> authService.login("student@campusbite.test", "wrong"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage(AuthService.LOGIN_FAILED);
-        assertThatThrownBy(() -> authService.login("nobody@campusbite.test", "Pass123!"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage(AuthService.LOGIN_FAILED);
-    }
-
-    @Test
-    void loginFailsForDeactivatedUser() {
-        User student = repository.findByEmail("student@campusbite.test").get();
-        student.setActive(false);
-        repository.update(student);
-
-        assertThatThrownBy(() -> authService.login("student@campusbite.test", "Pass123!"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage(AuthService.LOGIN_FAILED);
-    }
-
-    @Test
     void updateProfileSavesTheNewName() {
         ProfileForm profile = new ProfileForm();
         profile.setFullName("  New Name ");
@@ -123,12 +93,12 @@ class AuthServiceTest {
     }
 
     @Test
-    void changePasswordWorksAndTheNewPasswordLogsIn() {
+    void changePasswordStoresTheNewHash() {
         authService.changePassword(1L, passwords("Pass123!", "NewSecret9", "NewSecret9"));
 
-        assertThat(authService.login("student@campusbite.test", "NewSecret9").getId()).isEqualTo(1L);
-        assertThatThrownBy(() -> authService.login("student@campusbite.test", "Pass123!"))
-                .isInstanceOf(BusinessException.class);
+        String hash = repository.findById(1L).get().getPasswordHash();
+        assertThat(encoder.matches("NewSecret9", hash)).isTrue();
+        assertThat(encoder.matches("Pass123!", hash)).isFalse();
     }
 
     @Test

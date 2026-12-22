@@ -1,26 +1,35 @@
 package com.campusbite.auth;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.logout;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.campusbite.common.TestAuth;
+import com.campusbite.users.User;
+import com.campusbite.users.UserRepository;
 
 /**
  * M1/M2 (owner: Lawk).
- * "Each role opens only its own pages": real requests through MockMvc, with the
- * interceptors active, for a visitor, a student, a kitchen worker and an admin.
- * @Transactional rolls back anything a request changed.
+ * "Each role opens only its own pages", now enforced by Spring Security, plus the login
+ * itself (formLogin), logout and CSRF. @Transactional rolls back what a request changed.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -31,17 +40,17 @@ class AccessControlTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Test
     void visitorsSeePublicPagesOnly() throws Exception {
-        mockMvc.perform(get("/menu").with(TestAuth.anonymous())).andExpect(status().isOk());
-        mockMvc.perform(get("/menu/items/1").with(TestAuth.anonymous())).andExpect(status().isOk());
-        mockMvc.perform(get("/login").with(TestAuth.anonymous())).andExpect(status().isOk());
-        mockMvc.perform(get("/register").with(TestAuth.anonymous())).andExpect(status().isOk());
-        mockMvc.perform(get("/orders").with(TestAuth.anonymous()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login?next=%2Forders"));
-        mockMvc.perform(get("/admin/users").with(TestAuth.anonymous()))
-                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/menu")).andExpect(status().isOk());
+        mockMvc.perform(get("/menu/items/1")).andExpect(status().isOk());
+        mockMvc.perform(get("/login")).andExpect(status().isOk());
+        mockMvc.perform(get("/register")).andExpect(status().isOk());
+        mockMvc.perform(get("/orders")).andExpect(redirectedUrlPattern("**/login"));
+        mockMvc.perform(get("/admin/users")).andExpect(redirectedUrlPattern("**/login"));
     }
 
     @Test
@@ -70,28 +79,49 @@ class AccessControlTest {
     }
 
     @Test
-    void loginGoesBackToTheRequestedPage() throws Exception {
-        mockMvc.perform(post("/login").with(TestAuth.anonymous())
-                        .param("email", "student@campusbite.test").param("password", "Pass123!")
-                        .param("next", "/orders"))
-                .andExpect(redirectedUrl("/orders"));
+    void loginWithTheRightPasswordStoresTheSessionUser() throws Exception {
+        mockMvc.perform(formLogin("/login").user("email", "student@campusbite.test").password("Pass123!"))
+                .andExpect(authenticated().withRoles("STUDENT"))
+                .andExpect(redirectedUrl("/"))
+                .andExpect(request().sessionAttribute("user", Matchers.notNullValue()));
     }
 
     @Test
-    void loginNeverRedirectsToAnotherWebsite() throws Exception {
-        mockMvc.perform(post("/login").with(TestAuth.anonymous())
-                        .param("email", "student@campusbite.test").param("password", "Pass123!")
-                        .param("next", "//evil.example.com"))
-                .andExpect(redirectedUrl("/"));
-        assertThat(AuthController.isSafeNext("/orders?x=1")).isTrue();
-        assertThat(AuthController.isSafeNext("https://evil.example.com")).isFalse();
+    void wrongPasswordAndDeactivatedUserCannotLogIn() throws Exception {
+        mockMvc.perform(formLogin("/login").user("email", "student@campusbite.test").password("wrong"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
+
+        User student = userRepository.findById(1L).get();
+        student.setActive(false);
+        userRepository.update(student);
+        mockMvc.perform(formLogin("/login").user("email", "student@campusbite.test").password("Pass123!"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
     }
 
     @Test
-    void wrongPasswordStaysOnTheLoginPage() throws Exception {
-        mockMvc.perform(post("/login").with(TestAuth.anonymous())
-                        .param("email", "student@campusbite.test").param("password", "wrong"))
-                .andExpect(status().isOk());
+    void afterLoginTheUserReturnsToTheRequestedPage() throws Exception {
+        // the same session for both requests, like one browser
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(get("/orders").session(session)).andExpect(redirectedUrlPattern("**/login"));
+        mockMvc.perform(post("/login").session(session).with(TestAuth.anonymous())
+                        .param("email", "student@campusbite.test").param("password", "Pass123!"))
+                .andExpect(redirectedUrlPattern("**/orders"));
+    }
+
+    @Test
+    void postWithoutCsrfTokenIsRefused() throws Exception {
+        // logged in as admin, but WITHOUT the hidden _csrf field -> 403
+        mockMvc.perform(post("/admin/users/new").with(user("admin@campusbite.test").roles("ADMIN"))
+                        .param("fullName", "Cook").param("email", "cook@campusbite.test")
+                        .param("role", "KITCHEN").param("temporaryPassword", "Temp1234"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void logoutEndsTheSession() throws Exception {
+        mockMvc.perform(logout("/logout")).andExpect(redirectedUrl("/menu")).andExpect(unauthenticated());
     }
 
     @Test

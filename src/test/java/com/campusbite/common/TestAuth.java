@@ -1,5 +1,8 @@
 package com.campusbite.common;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.campusbite.auth.CurrentUser;
@@ -13,9 +16,11 @@ import com.campusbite.users.Role;
  *
  *   mockMvc.perform(get("/orders").with(TestAuth.student()))
  *
- * Week 10 version: puts the SessionUser into the request's session, exactly like a real
- * login does. In Week 11 only THIS file changes for Spring Security, so the teammates'
- * tests keep working without changes.
+ * Week 11 version (Spring Security): it does what a real login does -
+ *   1. logs the user in for Spring Security with their role (user(...).roles(...)),
+ *   2. stores our SessionUser in the session (like LoginSuccessHandler),
+ *   3. adds a valid CSRF token, so POST requests are accepted.
+ * The method names did not change, so the teammates' tests work as before.
  */
 public final class TestAuth {
 
@@ -37,16 +42,17 @@ public final class TestAuth {
         return as(new SessionUser(3L, "Demo Admin", "admin@campusbite.test", Role.ADMIN));
     }
 
-    /** Not logged in. (From Week 11 this also adds the CSRF token to POST requests.) */
+    /** Not logged in, but with a CSRF token (a real visitor's form has one too). */
     public static RequestPostProcessor anonymous() {
-        return request -> request;
+        return csrf();
     }
 
-    /** Logged in as any user. getSession() on a test request creates the session if needed. */
-    public static RequestPostProcessor as(SessionUser user) {
+    /** Logged in as any user. */
+    public static RequestPostProcessor as(SessionUser sessionUser) {
         return request -> {
-            request.getSession().setAttribute(CurrentUser.SESSION_KEY, user);
-            return request;
+            request.getSession().setAttribute(CurrentUser.SESSION_KEY, sessionUser);
+            RequestPostProcessor login = user(sessionUser.getEmail()).roles(sessionUser.getRole().name());
+            return csrf().postProcessRequest(login.postProcessRequest(request));
         };
     }
 }
