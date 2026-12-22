@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import com.campusbite.auth.CurrentUser;
 import com.campusbite.auth.SessionUser;
 import com.campusbite.common.BusinessException;
+import com.campusbite.menuadmin.OutOfStockException;
 
 /**
  * M5 Cart & Checkout (owner: Hananeh).
@@ -43,9 +44,9 @@ public class CheckoutController {
     }
 
     /**
-     * POST /checkout: place the order. On a problem (slot full, sold out, too late)
-     * the message is shown on the same page and the cart is kept. On success the cart
-     * is emptied and we redirect to the order page (Fatemeh's /orders/{id}).
+     * POST /checkout: place the order. On a problem (slot full, too late) the message is
+     * shown on the same page and the cart is kept; an item that sold out is removed from it.
+     * On success the cart is emptied and we redirect to the order page (Fatemeh's /orders/{id}).
      */
     @PostMapping("/checkout")
     public String placeOrder(@Valid @ModelAttribute("form") CheckoutForm form, BindingResult bindingResult,
@@ -61,6 +62,12 @@ public class CheckoutController {
         Long orderId;
         try {
             orderId = checkoutService.placeOrder(student, cart, form);
+        } catch (OutOfStockException ex) {
+            // the whole order was rolled back; take the sold-out item out of the cart so the
+            // student can order the rest straight away
+            cart.remove(ex.getItemId());
+            model.addAttribute("errorMessage", ex.getMessage() + " We removed it from your cart.");
+            return cart.isEmpty() ? "redirect:/cart" : showPage(cart, model);
         } catch (BusinessException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
             return showPage(cart, model);
