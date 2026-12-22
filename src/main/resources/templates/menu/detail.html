@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- M3 Menu Catalogue (owner: Pasha) - one menu item with its reviews -->
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <title th:text="${item.name} + ' - CampusBite'">Item - CampusBite</title>
     <th:block th:replace="~{layout/main :: head}"></th:block>
@@ -36,8 +37,9 @@
                       th:text="${item.stockLeft} + ' left today'">12 left today</span>
             </p>
 
-            <!-- Add to cart: only for visitors and students (staff don't order). -->
-            <form th:if="${session.user == null or session.user.student}"
+            <!-- Add to cart: for visitors and students. sec:authorize asks Spring Security about
+                 the logged-in user's roles - kitchen and admin staff don't order. -->
+            <form sec:authorize="!hasAnyRole('KITCHEN','ADMIN')"
                   th:action="@{/cart/add}" method="post" class="inline-form">
                 <input type="hidden" name="itemId" th:value="${item.id}">
                 <label for="quantity" class="inline">Quantity</label>
@@ -56,6 +58,9 @@
                th:text="${reviews.hasMyReview} ? 'Edit my review' : 'Write a review'">Write a review</a>
         </div>
         <p class="muted" th:if="${reviews.reviews.isEmpty()}">No reviews yet.</p>
+        <p class="muted small" sec:authorize="isAnonymous()">
+            <a th:href="@{/login}">Log in</a> to order or to review items you have picked up.
+        </p>
         <div class="review" th:each="r : ${reviews.reviews}">
             <strong class="stars" th:text="${r.stars}">★★★★☆</strong>
             <span th:text="${r.userName}">Name</span>
