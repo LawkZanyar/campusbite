@@ -11,14 +11,12 @@ import com.campusbite.users.UserRepository;
 
 /**
  * M1 Authentication & Accounts (owner: Lawk).
- * Business rules for accounts: register, log in, edit my profile, change my password.
- * Controllers never hash passwords or look up users themselves; they call this service.
+ * Business rules for accounts: register, edit my profile, change my password.
+ * (Logging in is done by Spring Security since Week 11, see SecurityConfig and
+ * AppUserDetailsService.) Controllers never hash passwords themselves; they call this service.
  */
 @Service
 public class AuthService {
-
-    /** One message for every login failure (see login()). */
-    static final String LOGIN_FAILED = "Invalid email or password.";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -47,25 +45,6 @@ public class AuthService {
         String hash = passwordEncoder.encode(form.getPassword());
         User user = new User(form.getFullName().trim(), email, hash, Role.STUDENT);
         return userRepository.save(user);
-    }
-
-    /**
-     * Checks an email + password and returns the small SessionUser to keep in the session.
-     * Unknown email, wrong password and deactivated account all give the SAME message,
-     * so an attacker cannot find out which emails have accounts.
-     *
-     * @throws BusinessException "Invalid email or password." on any failure
-     */
-    public SessionUser login(String email, String password) {
-        User user = userRepository.findByEmail(email.trim().toLowerCase())
-                .orElseThrow(() -> new BusinessException(LOGIN_FAILED));
-        if (!user.isActive()) {
-            throw new BusinessException(LOGIN_FAILED);
-        }
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-            throw new BusinessException(LOGIN_FAILED);
-        }
-        return new SessionUser(user.getId(), user.getFullName(), user.getEmail(), user.getRole());
     }
 
     /**

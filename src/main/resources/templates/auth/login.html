@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- M1 Authentication & Accounts (owner: Lawk) - login page -->
+<!-- M1 Authentication & Accounts (owner: Lawk) - login page; the POST is handled by Spring Security -->
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Log in &middot; CampusBite</title>
@@ -14,20 +14,19 @@
 
         <!-- ${param.registered} is true when the URL is /login?registered -->
         <div class="alert alert-success" th:if="${param.registered}">Account created, please log in.</div>
-        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+        <!-- Spring Security sends us back to /login?error after a failed login.
+             One message for every reason (wrong password, unknown email, deactivated). -->
+        <div class="alert alert-error" th:if="${param.error}">Invalid email or password.</div>
 
-        <form th:action="@{/login}" th:object="${form}" method="post" novalidate>
-            <!-- the page to go back to after logging in (set by the LoginInterceptor) -->
-            <input type="hidden" name="next" th:if="${next}" th:value="${next}">
+        <!-- th:action adds the hidden _csrf token that Spring Security checks on every POST -->
+        <form th:action="@{/login}" method="post">
             <div class="form-row">
                 <label for="email">Email</label>
-                <input type="email" id="email" th:field="*{email}" th:errorclass="field-error" autofocus>
-                <div class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Email error</div>
+                <input type="email" id="email" name="email" required autofocus>
             </div>
             <div class="form-row">
                 <label for="password">Password</label>
-                <input type="password" id="password" th:field="*{password}" th:errorclass="field-error">
-                <div class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Password error</div>
+                <input type="password" id="password" name="password" required>
             </div>
             <button type="submit" class="btn btn-primary">Log in</button>
             <a class="btn-link" th:href="@{/register}">No account yet? Register</a>
