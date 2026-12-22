@@ -31,6 +31,11 @@
         <div class="card"><span class="muted">No-show rate</span><strong th:text="${report.noShowRateLabel}">-</strong></div>
     </div>
 
+    <div class="panel" th:unless="${report.days.isEmpty()}">
+        <h2>Revenue chart</h2>
+        <canvas id="revenueChart" height="110"></canvas>
+    </div>
+
     <div class="panel">
         <h2>Revenue per day</h2>
         <div class="empty" th:if="${report.days.isEmpty()}">No collected orders in this period.</div>
@@ -63,5 +68,19 @@
 </main>
 
 <footer th:replace="~{layout/main :: footer}"></footer>
+
+<!-- Chart.js from a CDN (needs internet). th:inline="javascript" lets us put Java values into
+     JavaScript: each double-bracket expression below is replaced by a correctly escaped
+     JavaScript array, and the "[]" after it is only used when the page is opened as a file. -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript" th:unless="${report.days.isEmpty()}">
+    const labels = /*[[${report.chartLabels}]]*/ [];
+    const values = /*[[${report.chartValues}]]*/ [];
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: { labels: labels, datasets: [{ label: 'Revenue (IQD)', data: values, backgroundColor: '#d9480f' }] },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+</script>
 </body>
 </html>

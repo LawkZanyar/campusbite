@@ -1,6 +1,8 @@
 package com.campusbite.reports;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,6 +66,25 @@ public class SalesReport {
             return "-";
         }
         return String.format(Locale.US, "%.1f%%", 100.0 * noShow / finished);
+    }
+
+    /** The x-axis labels of the chart, e.g. ["14 Nov", "15 Nov"]. */
+    public List<String> getChartLabels() {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("d MMM");
+        List<String> labels = new ArrayList<>();
+        for (DailySales day : days) {
+            labels.add(day.getDate().format(format));
+        }
+        return labels;
+    }
+
+    /** The bar heights of the chart: revenue per day in IQD. */
+    public List<Integer> getChartValues() {
+        List<Integer> values = new ArrayList<>();
+        for (DailySales day : days) {
+            values.add(day.getRevenueIqd());
+        }
+        return values;
     }
 
     public LocalDate getFrom() { return from; }
