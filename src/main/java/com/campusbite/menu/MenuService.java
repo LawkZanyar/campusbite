@@ -1,6 +1,7 @@
 package com.campusbite.menu;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,18 @@ public class MenuService {
      * A LinkedHashMap keeps the order in which we put the keys in.
      */
     public Map<Category, List<MenuItem>> getMenuGrouped(Long categoryId, boolean vegOnly, String search) {
-        List<MenuItem> items = menuRepository.findItems(categoryId, vegOnly, search);
+        return getMenuGrouped(categoryId, vegOnly, search, "name");
+    }
+
+    /**
+     * Same as above, sorted inside each category by "name", "price_asc", "price_desc" or
+     * "rating". The sort is chosen from this fixed list (a whitelist): anything else is
+     * sorted by name, so user input can never decide how the code or SQL behaves.
+     */
+    public Map<Category, List<MenuItem>> getMenuGrouped(Long categoryId, boolean vegOnly, String search,
+                                                        String sort) {
+        List<MenuItem> items = new ArrayList<>(menuRepository.findItems(categoryId, vegOnly, search));
+        items.sort(comparatorFor(sort));
         Map<Category, List<MenuItem>> grouped = new LinkedHashMap<>();
         for (Category category : menuRepository.findAllCategories()) {
             List<MenuItem> inCategory = new ArrayList<>();
@@ -43,6 +55,21 @@ public class MenuService {
             }
         }
         return grouped;
+    }
+
+    /** Helper: the whitelist of sort orders. */
+    private Comparator<MenuItem> comparatorFor(String sort) {
+        Comparator<MenuItem> byName = Comparator.comparing(MenuItem::getName);
+        if ("price_asc".equals(sort)) {
+            return Comparator.comparingInt(MenuItem::getPriceIqd).thenComparing(byName);
+        }
+        if ("price_desc".equals(sort)) {
+            return Comparator.comparingInt(MenuItem::getPriceIqd).reversed().thenComparing(byName);
+        }
+        if ("rating".equals(sort)) {
+            return Comparator.comparingDouble(MenuItem::getAverageRating).reversed().thenComparing(byName);
+        }
+        return byName;
     }
 
     /** All categories (for the category tabs). */

@@ -29,7 +29,7 @@ public class MenuController {
     }
 
     /**
-     * GET /menu?category=2&amp;veg=true&amp;q=chicken
+     * GET /menu?category=2&amp;veg=true&amp;q=chicken&amp;sort=price_asc
      * All parameters are optional. If none is given, the filter remembered in the
      * "menuFilter" cookie is used; if a filter IS given, it is saved in that cookie.
      * veg is a Boolean (not boolean) so we can tell "not sent" (null) from "false".
@@ -38,6 +38,7 @@ public class MenuController {
     public String list(@RequestParam(required = false) Long category,
                        @RequestParam(required = false) Boolean veg,
                        @RequestParam(required = false) String q,
+                       @RequestParam(defaultValue = "name") String sort,
                        @CookieValue(value = MenuFilter.COOKIE_NAME, required = false) String savedFilter,
                        HttpServletResponse response, Model model) {
         MenuFilter filter;
@@ -48,11 +49,12 @@ public class MenuController {
             response.addCookie(filter.toCookie());
         }
         String search = (q == null || q.isBlank()) ? null : q.trim();
-        model.addAttribute("menu", menuService.getMenuGrouped(filter.getCategory(), filter.isVeg(), search));
+        model.addAttribute("menu", menuService.getMenuGrouped(filter.getCategory(), filter.isVeg(), search, sort));
         model.addAttribute("categories", menuService.findAllCategories());
         model.addAttribute("selectedCategory", filter.getCategory());
         model.addAttribute("veg", filter.isVeg());
         model.addAttribute("q", search);
+        model.addAttribute("sort", sort);
         return "menu/list";
     }
 

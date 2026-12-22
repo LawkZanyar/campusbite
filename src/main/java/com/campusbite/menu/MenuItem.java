@@ -20,6 +20,8 @@ public class MenuItem {
     private boolean available = true;
     private Integer dailyStock;
     private Integer stockLeft;
+    private double averageRating;
+    private int reviewCount;
 
     /** Empty constructor for the repositories. */
     public MenuItem() {
@@ -39,6 +41,19 @@ public class MenuItem {
     /** The price as text for the pages, e.g. 5000 becomes "5,000 IQD". */
     public String getPriceLabel() {
         return String.format(Locale.US, "%,d IQD", priceIqd);
+    }
+
+    /** "4.5 (6)" for the menu cards, or "" when nobody reviewed the item yet. */
+    public String getRatingLabel() {
+        if (reviewCount == 0) {
+            return "";
+        }
+        return String.format(Locale.US, "%.1f (%d)", averageRating, reviewCount);
+    }
+
+    /** A "Popular" badge: at least 5 reviews with an average of 4 or more. */
+    public boolean isPopular() {
+        return reviewCount >= 5 && averageRating >= 4.0;
     }
 
     public Long getId() { return id; }
@@ -73,4 +88,10 @@ public class MenuItem {
 
     public Integer getStockLeft() { return stockLeft; }
     public void setStockLeft(Integer stockLeft) { this.stockLeft = stockLeft; }
+
+    public double getAverageRating() { return averageRating; }
+    public void setAverageRating(double averageRating) { this.averageRating = averageRating; }
+
+    public int getReviewCount() { return reviewCount; }
+    public void setReviewCount(int reviewCount) { this.reviewCount = reviewCount; }
 }

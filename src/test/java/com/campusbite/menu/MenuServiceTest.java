@@ -80,4 +80,29 @@ class MenuServiceTest {
         assertThat(kebab.isSoldOut()).isTrue();
         assertThat(menuService.findById(1L).getPriceLabel()).isEqualTo("5,000 IQD");
     }
+
+    @Test
+    void sortByPriceInsideEachCategory() {
+        List<MenuItem> drinks = menuService.getMenuGrouped(3L, false, null, "price_desc").values().iterator().next();
+        assertThat(drinks.get(0).getName()).isEqualTo("Fresh orange juice");      // 2,000 IQD
+
+        List<MenuItem> cheapFirst = menuService.getMenuGrouped(3L, false, null, "price_asc").values().iterator().next();
+        assertThat(cheapFirst.get(0).getPriceIqd()).isEqualTo(500);
+    }
+
+    @Test
+    void unknownSortFallsBackToName() {
+        List<MenuItem> drinks = menuService.getMenuGrouped(3L, false, null, "DROP TABLE").values().iterator().next();
+        assertThat(drinks).extracting("name").containsExactly("Ayran", "Black tea", "Bottled water", "Fresh orange juice");
+    }
+
+    @Test
+    void ratingLabelAndPopularBadge() {
+        MenuItem item = menuService.findById(1L);
+        assertThat(item.getRatingLabel()).isEmpty();
+        item.setReviewCount(6);
+        item.setAverageRating(4.5);
+        assertThat(item.getRatingLabel()).isEqualTo("4.5 (6)");
+        assertThat(item.isPopular()).isTrue();
+    }
 }

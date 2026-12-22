@@ -24,10 +24,15 @@ import org.springframework.stereotype.Repository;
 @Profile("!memory")
 public class JdbcMenuRepository implements MenuRepository {
 
-    /** Item columns plus the category name from a JOIN, used by every item query. */
+    /**
+     * Item columns, the category name from a JOIN, and the review count and average rating
+     * from two small subqueries on my reviews table (used for stars and sorting).
+     */
     private static final String ITEM_SELECT =
             "SELECT i.id, i.category_id, c.name AS category_name, i.name, i.description, i.price_iqd, "
-            + "i.image_url, i.vegetarian, i.available, i.daily_stock, i.stock_left "
+            + "i.image_url, i.vegetarian, i.available, i.daily_stock, i.stock_left, "
+            + "(SELECT COUNT(*) FROM reviews r WHERE r.menu_item_id = i.id) AS review_count, "
+            + "(SELECT AVG(r.rating) FROM reviews r WHERE r.menu_item_id = i.id) AS avg_rating "
             + "FROM menu_items i JOIN categories c ON c.id = i.category_id";
     private static final String ITEM_ORDER = " ORDER BY c.sort_order, c.name, i.name";
 
@@ -226,6 +231,8 @@ public class JdbcMenuRepository implements MenuRepository {
         item.setAvailable(rs.getBoolean("available"));
         item.setDailyStock(rs.getObject("daily_stock", Integer.class));
         item.setStockLeft(rs.getObject("stock_left", Integer.class));
+        item.setReviewCount(rs.getInt("review_count"));
+        item.setAverageRating(rs.getDouble("avg_rating"));      // NULL (no reviews) -> 0
         return item;
     }
 }
